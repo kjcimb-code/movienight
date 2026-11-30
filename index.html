@@ -584,7 +584,7 @@ const I18N = {
     errTaken:"Sorry, that seat was just taken by someone else. Please choose another one.",
     doneTitle:"You're confirmed! 🎉", doneText:"See you on 17 December 2026!", regNote:"Please save your ticket and show it at the registration table.", phone:"Phone / WhatsApp number", phoneHint:"Phone number for registration (any guest). Use 0, e.g. 081188007686, do not use +62.", trailer:"Watch Avengers: Doomsday trailer here", mPhoneL:"Phone number used when registering", mFind:"Find", mFallbackHint:"Number not found 3 times. You can now search by company / customer name.", mPhoneBad:"Please enter your phone number, e.g. 081188007686.", mNotFoundN:"No booking found with that number",  errPhone:"Please enter a valid phone number.", errPhone0:"Phone number must start with 0 (not +62 or 62).",
     updated:"Your registration has been updated.",
-    saveTicket:"Save ticket", saveAll:"Save all tickets to PDF", backHome:"Back to homepage", saveBoth:"Save both tickets to PDF", close:"Close", swipe:"👆 Tap your ticket to enlarge it, then tap Save ticket.", guestN:"Guest",
+    saveTicket:"Save ticket", viewSave:"View & save ticket", saveAll:"Save all tickets to PDF", backHome:"Back to homepage", saveBoth:"Save both tickets to PDF", close:"Close", swipe:"👆 Tap your ticket to enlarge it, then tap Save ticket.", guestN:"Guest",
     tkLoading:"Preparing ticket…", tkError:"Couldn't create the ticket image.",
     calTitle:"Save the date to your calendar", calApple:"iPhone", calAnd:"Android", calGoogle2:"Google Calendar",
     mSearchPh:"Type at least 3 letters, e.g. jay…", mDownload:"Download ticket", mUpdated:"Updated! Please save your new ticket.", mTypeMore:"Type at least 3 letters.", mNoRes:"No registration found.", kCompany:"Company", kIndividual:"Individual",
@@ -624,7 +624,7 @@ const I18N = {
     errTaken:"Maaf, kursi itu baru saja diambil orang lain. Silakan pilih kursi lain.",
     doneTitle:"Kehadiran Anda terkonfirmasi! 🎉", doneText:"Sampai jumpa pada 17 Desember 2026!", regNote:"Mohon simpan tiket Anda dan tunjukkan di meja registrasi.", phone:"Nomor HP / WhatsApp", phoneHint:"Nomor HP untuk registrasi (salah satu tamu). Pakai 0, mis. 081188007686, jangan pakai +62.", trailer:"Tonton trailer Avengers: Doomsday di sini", mPhoneL:"Nomor HP yang dipakai saat mendaftar", mFind:"Cari", mFallbackHint:"Nomor tidak ditemukan 3 kali. Sekarang Anda bisa mencari lewat nama perusahaan / nasabah.", mPhoneBad:"Mohon isi nomor HP Anda, mis. 081188007686.", mNotFoundN:"Booking dengan nomor tersebut tidak ditemukan",  errPhone:"Mohon isi nomor telepon yang valid.", errPhone0:"Nomor HP harus diawali 0 (bukan +62 atau 62).",
     updated:"Data pendaftaran Anda sudah diperbarui.",
-    saveTicket:"Simpan tiket", saveAll:"Simpan semua tiket ke PDF", backHome:"Kembali ke beranda", saveBoth:"Simpan kedua tiket ke PDF", close:"Tutup", swipe:"👆 Ketuk tiket Anda untuk memperbesar, lalu ketuk Simpan tiket.", guestN:"Tamu",
+    saveTicket:"Simpan tiket", viewSave:"Lihat & simpan tiket", saveAll:"Simpan semua tiket ke PDF", backHome:"Kembali ke beranda", saveBoth:"Simpan kedua tiket ke PDF", close:"Tutup", swipe:"👆 Ketuk tiket Anda untuk memperbesar, lalu ketuk Simpan tiket.", guestN:"Tamu",
     tkLoading:"Menyiapkan tiket…", tkError:"Gagal membuat gambar tiket.",
     calTitle:"Simpan ke kalender Anda", calApple:"iPhone", calAnd:"Android", calGoogle2:"Google Calendar",
     mSearchPh:"Ketik minimal 3 huruf, mis. jay…", mDownload:"Unduh tiket", mUpdated:"Berhasil diubah! Mohon simpan tiket baru Anda.", mTypeMore:"Ketik minimal 3 huruf.", mNoRes:"Tidak ada pendaftaran ditemukan.", kCompany:"Perusahaan", kIndividual:"Individu",
@@ -1011,10 +1011,12 @@ async function drawLandscape(g, A){
   return toBlob(c);
 }
 async function drawPortrait(g, A){
-  const W = 600, H = 1030, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
+  const mx = document.createElement("canvas").getContext("2d"); mx.font = "800 36px " + FONT; const nl = wrapText(mx, g.name.toUpperCase(), 496, 2).length; mx.font = "700 26px " + FONT; const cl = wrapText(mx, g.company || t("indivLabel"), 496, 2).length;
+  const rowsEnd = 24 + 350 + 106 + 38 + nl * 42 + 6 + 34 + cl * 33 + 22 + 3 * 40, TH_ = rowsEnd + 6 + 90 + 52 - 24;
+  const W = 600, H = TH_ + 48, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
   const x = c.getContext("2d"); x.scale(SC, SC);
   x.fillStyle = "#031009"; x.fillRect(0, 0, W, H);
-  const X0 = 24, Y0 = 24, TW = 552, TH = 982;
+  const X0 = 24, Y0 = 24, TW = 552, TH = TH_;
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.clip();
   let bg = x.createLinearGradient(0, Y0, 0, Y0 + TH); bg.addColorStop(0, "#0e5a37"); bg.addColorStop(.4, "#08301f"); bg.addColorStop(1, "#04170f"); x.fillStyle = bg; x.fillRect(X0, Y0, TW, TH);
   const HH = 350; heroCrop(x, A.hero, X0, Y0, TW, HH, { top:.02, h:.9, anchor:.15 });
@@ -1037,10 +1039,10 @@ async function drawPortrait(g, A){
     x.textAlign = "left"; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, p[0], LX, ry, 3);
     x.fillStyle = "#fff"; x.font = "800 23px " + FONT; x.fillText(p[1], LX + 200, ry + 1); ry += 40;
   });
-  const bot = Y0 + TH, sbase = bot - 52, slab = sbase - 90;
+  const slab = ry + 6, sbase = slab + 90;
   x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, "SEAT", LX, slab, 4); spaced(x, "STUDIO", LX + 300, slab, 4);
   const sg = x.createLinearGradient(0, sbase - 84, 0, sbase); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(1, "#f0a81c"); x.fillStyle = sg;
-  if (g.seat) { x.font = "800 92px " + FONT; x.fillText(g.seat, LX, sbase); } else { x.font = "800 34px " + FONT; x.fillText(t("freeSeat").toUpperCase(), LX, sbase - 6); }
+  if (g.seat) { x.font = "800 92px " + FONT; x.fillText(g.seat, LX, sbase); } else { x.font = "800 34px " + FONT; x.fillText(t("freeSeat").toUpperCase(), LX, sbase - 24); }
   x.fillStyle = "#fff"; x.font = "800 92px " + FONT; x.fillText(String(CONFIG.STUDIO), LX + 300, sbase);
   x.restore();
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 2; x.stroke(); x.restore();
@@ -1280,8 +1282,11 @@ function guestRow(g){
   const bA = isCo ? icoBtn(SVG.pen, t("mAmend")) : null, bS = isCo ? icoBtn(SVG.seat, t("mSeatBtn")) : null;
   const bD = icoBtn(SVG.trash, t("mCancel"), "del");
   [bA, bS, bD].forEach(b => b && ico.appendChild(b)); line.append(who, ico); row.appendChild(line);
-  const sv = el("button", "sbtn gold msave", "💾 " + t("saveTicket")); sv.type = "button"; row.appendChild(sv);
-  sv.addEventListener("click", async () => { const tk = ticketFor(g); sv.disabled = true; try { await saveTicket(tk); } catch(e){ setBanner("#mMsg", t("tkError")); } finally { sv.disabled = false; } });
+  const sv = el("button", "sbtn gold msave", "🎫 " + t("viewSave")); sv.type = "button"; row.appendChild(sv);
+  sv.addEventListener("click", async () => {
+    const list = (M.guests || []).map(ticketFor), tk = list.find(x => x.id === g.id) || ticketFor(g); if (!list.includes(tk)) list.push(tk);
+    sv.disabled = true; try { const rec = await tkGet(tk); openLb(tk, rec, null, list); } catch(e){ setBanner("#mMsg", t("tkError")); } finally { sv.disabled = false; }
+  });
   let extra = null; const clear = () => { if (extra) { extra.remove(); extra = null; } };
   if (bS) bS.addEventListener("click", () => openSeats([{ id:g.id, name:g.name, seat:g.seat || null }], "manage"));
   if (bA) bA.addEventListener("click", () => {

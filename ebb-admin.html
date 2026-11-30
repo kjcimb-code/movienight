@@ -789,10 +789,12 @@ function heroCrop(x, hero, dx, dy, dw, dh, r){
 }
 function toBlob(c){ return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/png")); }
 async function drawPortrait(g, A){
-  const W = 600, H = 1030, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
+  const mx = document.createElement("canvas").getContext("2d"); mx.font = "800 36px " + FONT; const nl = wrapText(mx, g.name.toUpperCase(), 496, 2).length; mx.font = "700 26px " + FONT; const cl = wrapText(mx, g.company || "Individual client", 496, 2).length;
+  const rowsEnd = 24 + 350 + 106 + 38 + nl * 42 + 6 + 34 + cl * 33 + 22 + 3 * 40, TH_ = rowsEnd + 6 + 90 + 52 - 24;
+  const W = 600, H = TH_ + 48, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
   const x = c.getContext("2d"); x.scale(SC, SC);
   x.fillStyle = "#031009"; x.fillRect(0, 0, W, H);
-  const X0 = 24, Y0 = 24, TW = 552, TH = 982;
+  const X0 = 24, Y0 = 24, TW = 552, TH = TH_;
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.clip();
   let bg = x.createLinearGradient(0, Y0, 0, Y0 + TH); bg.addColorStop(0, "#0e5a37"); bg.addColorStop(.4, "#08301f"); bg.addColorStop(1, "#04170f"); x.fillStyle = bg; x.fillRect(X0, Y0, TW, TH);
   const HH = 350; heroCrop(x, A.hero, X0, Y0, TW, HH, { top:.02, h:.9, anchor:.15 });
@@ -814,10 +816,10 @@ async function drawPortrait(g, A){
     x.textAlign = "left"; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, p[0], LX, ry, 3);
     x.fillStyle = "#fff"; x.font = "800 23px " + FONT; x.fillText(p[1], LX + 200, ry + 1); ry += 40;
   });
-  const bot = Y0 + TH, sbase = bot - 52, slab = sbase - 90;
+  const slab = ry + 6, sbase = slab + 90;
   x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, "SEAT", LX, slab, 4); spaced(x, "STUDIO", LX + 300, slab, 4);
   const sg = x.createLinearGradient(0, sbase - 84, 0, sbase); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(1, "#f0a81c"); x.fillStyle = sg;
-  if (g.seat) { x.font = "800 92px " + FONT; x.fillText(g.seat, LX, sbase); } else { x.font = "800 34px " + FONT; x.fillText("FREE SEATING", LX, sbase - 6); }
+  if (g.seat) { x.font = "800 92px " + FONT; x.fillText(g.seat, LX, sbase); } else { x.font = "800 34px " + FONT; x.fillText("FREE SEATING", LX, sbase - 24); }
   x.fillStyle = "#fff"; x.font = "800 92px " + FONT; x.fillText(String(CONFIG.STUDIO), LX + 300, sbase);
   x.restore();
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 2; x.stroke(); x.restore();
