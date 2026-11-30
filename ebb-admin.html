@@ -208,6 +208,18 @@ details summary{cursor:pointer; font-weight:800; font-size:15px; display:flex; a
     </div>
 
     <div class="card glass">
+      <h3>Bank Notes &amp; Digital Economy Clients <span class="cnt" id="bnCnt"></span>
+        <span class="ctl">
+          <input class="srch" id="bnQ" type="search" placeholder="Search clients…" aria-label="Search clients">
+          <select class="sel" id="bnSort" aria-label="Sort clients"></select>
+          <button class="btn sm" id="bnPdf" type="button" title="All guests of all clients shown below, 1 PDF (1 page per ticket)">⬇ Tickets PDF</button>
+          <button class="btn pri sm xlsbtn" id="bnXls" type="button">⬇ Excel</button>
+        </span>
+      </h3>
+      <div class="tw"><table id="bnTbl"></table></div>
+    </div>
+
+    <div class="card glass">
       <h3>Individual clients <span class="cnt" id="inCnt"></span>
         <span class="ctl">
           <input class="srch" id="inQ" type="search" placeholder="Search clients…" aria-label="Search individual clients">
@@ -275,17 +287,22 @@ function fmtWib(iso){ if (!iso) return ""; const o = wibParts(iso); return o.day
 function wibSerial(iso){ const o = wibParts(iso); return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute) / 86400000 + 25569; }   // Excel serial number = WIB wall-clock, independent of the computer's time zone
 
 /* ---------- state ---------- */
-const ST = { srcSort:"off", pass:"", rows:[], co:[], ind:[], can:[], seatMap:{}, sort:{ co:{ k:"company", d:1 }, ind:{ k:"name", d:1 } }, sel:null, timer:null };
+const ST = { srcSort:"off", pass:"", rows:[], co:[], bn:[], ind:[], can:[], seatMap:{}, sort:{ co:{ k:"company", d:1 }, bn:{ k:"company", d:1 }, ind:{ k:"name", d:1 } }, sel:null, timer:null };
 
+/* Bank Notes & Digital Economy clients: shown in their own table below Companies */
+const BN_KEYS = new Set(["valuta inti prima", "pusat valas indo", "solusi mega artha", "yakin ekonomi sukses", "kenanga kharisma adimulia"]);
+const bnKey = (n) => String(n || "").toLowerCase().replace(/\b(p\.?t|c\.?v|u\.?d)\.?(?=\s)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+const isBN = (n) => BN_KEYS.has(bnKey(n));
 function group(rows){
   const conf = rows.filter(r => r.status === "confirmed");
   const map = new Map();
   conf.filter(r => r.company).forEach(r => { const k = r.company.toLowerCase(); if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
-  ST.co = [...map.values()].map(gs => {
+  const all = [...map.values()].map(gs => {
     const phones = [...new Set(gs.map(g => g.phone).filter(Boolean))];
     return { company:gs[0].company, source:gs[0].source, g:gs, g1:gs[0] ? gs[0].name : "", g2:gs[1] ? gs[1].name : "", phone:phones.join(" / "),
              s1:gs[0] ? gs[0].seat : null, s2:gs[1] ? gs[1].seat : null, at:gs.map(g => g.created_at).sort()[0] };
   });
+  ST.bn = all.filter(c => isBN(c.company)); ST.co = all.filter(c => !isBN(c.company));
   ST.ind = conf.filter(r => !r.company).map(r => ({ name:r.name, phone:r.phone, seat:r.seat, at:r.created_at, g:r }));
   ST.can = rows.filter(r => r.status !== "confirmed");
   ST.seatMap = {}; conf.forEach(r => { if (r.seat) ST.seatMap[r.seat] = r; });
@@ -331,12 +348,12 @@ const qv = (id) => $(id).value.trim().toLowerCase();
 function match(q, ...vals){ return !q || vals.some(v => String(v || "").toLowerCase().includes(q)); }
 function cmp(a, b){ return a < b ? -1 : a > b ? 1 : 0; }
 
-function renderAll(){ renderStats(); renderMap(); renderCo(); renderInd(); renderCan(); renderBandCard(); syncBars(); $("#upd").textContent = "Updated " + ST.updated.toLocaleTimeString("en-GB"); }
+function renderAll(){ renderStats(); renderMap(); renderCo("co"); renderCo("bn"); renderInd(); renderCan(); renderBandCard(); syncBars(); $("#upd").textContent = "Updated " + ST.updated.toLocaleTimeString("en-GB"); }
 
 function renderStats(){
   const booked = Object.keys(ST.seatMap).length, free = ST.confirmed.filter(r => !r.seat).length;
   const st = [
-    ["Companies", ST.co.length], ["Company guests", ST.co.reduce((n, c) => n + c.g.length, 0)], ["Individual guests", ST.ind.length],
+    ["Companies", ST.co.length + ST.bn.length], ["Company guests", ST.co.concat(ST.bn).reduce((n, c) => n + c.g.length, 0)], ["Individual guests", ST.ind.length],
     ["Total guests", ST.confirmed.length], ["Seats booked", booked + " / " + TOTAL_SEATS], ["Free seating (no booking)", free]
   ];
   const box = $("#stats"); box.textContent = "";
@@ -585,11 +602,11 @@ function head(tbl, key, cols){
   const tr = el("tr"); const S = ST.sort[key];
   cols.forEach(([label, k]) => {
     const th = el("th", k ? "s" : "", label);
-    if (key === "co" && k === "source") {
+    if (key !== "ind" && k === "source") {
       if (ST.srcSort !== "off") th.appendChild(el("span", "ar", ST.srcSort === "list" ? "▲ list" : "▼ other"));
       th.title = "2nd sort: In list first / Other first / off";
-      th.addEventListener("click", () => { ST.srcSort = ST.srcSort === "off" ? "list" : ST.srcSort === "list" ? "other" : "off"; renderCo(); });
-    } else if (k) { if (S.k === k) th.appendChild(el("span", "ar", S.d > 0 ? "▲" : "▼")); th.addEventListener("click", () => { S.d = S.k === k ? -S.d : 1; S.k = k; key === "co" ? renderCo() : renderInd(); }); }
+      th.addEventListener("click", () => { ST.srcSort = ST.srcSort === "off" ? "list" : ST.srcSort === "list" ? "other" : "off"; renderCo("co"); renderCo("bn"); });
+    } else if (k) { if (S.k === k) th.appendChild(el("span", "ar", S.d > 0 ? "▲" : "▼")); th.addEventListener("click", () => { S.d = S.k === k ? -S.d : 1; S.k = k; key === "ind" ? renderInd() : renderCo(key); }); }
     tr.appendChild(th);
   });
   const th = el("thead"); th.appendChild(tr); return th;
@@ -626,7 +643,7 @@ function tkBtns(gs){
 
 const SORTS = [["name-asc", "Name A → Z", "name", 1], ["name-desc", "Name Z → A", "name", -1], ["time-asc", "Submitted: earliest first", "time", 1], ["time-desc", "Submitted: latest first", "time", -1]];
 function syncSort(key){
-  const sel = $(key === "co" ? "#coSort" : "#inSort"), S = ST.sort[key], nk = S.k === "company" ? "name" : S.k;
+  const sel = $(key === "ind" ? "#inSort" : "#" + key + "Sort"), S = ST.sort[key], nk = S.k === "company" ? "name" : S.k;
   if (!sel.options.length) { SORTS.forEach(o => sel.appendChild(new Option(o[1], o[0]))); sel.appendChild(new Option("Sorted by column", "col")); }
   const hit = SORTS.find(o => o[2] === nk && o[3] === S.d);
   sel.value = hit ? hit[0] : "col";
@@ -634,21 +651,21 @@ function syncSort(key){
 function bindSort(key, selId){
   $(selId).addEventListener("change", (e) => {
     const o = SORTS.find(x => x[0] === e.target.value); if (!o) return;
-    ST.sort[key] = { k: key === "co" && o[2] === "name" ? "company" : o[2], d:o[3] };
-    key === "co" ? renderCo() : renderInd();
+    ST.sort[key] = { k: key !== "ind" && o[2] === "name" ? "company" : o[2], d:o[3] };
+    key === "ind" ? renderInd() : renderCo(key);
   });
 }
-bindSort("co", "#coSort"); bindSort("ind", "#inSort");
-function renderCo(){
-  const q = qv("#coQ"), S = ST.sort.co;
+bindSort("co", "#coSort"); bindSort("bn", "#bnSort"); bindSort("ind", "#inSort");
+function renderCo(key){
+  const q = qv("#" + key + "Q"), S = ST.sort[key];
   const keyOf = { company:c => c.company.toLowerCase(), g1:c => c.g1.toLowerCase(), g2:c => c.g2.toLowerCase() || "\uffff", seat:c => seatKey(c.s1), time:c => c.at };
   const rank = (c) => ST.srcSort === "off" ? 0 : ((c.source === "other") === (ST.srcSort === "other") ? 0 : 1);
-  let list = ST.co.filter(c => match(q, c.company, c.g1, c.g2, c.phone, c.s1, c.s2));
+  let list = ST[key].filter(c => match(q, c.company, c.g1, c.g2, c.phone, c.s1, c.s2));
   list.sort((a, b) => (rank(a) - rank(b)) || S.d * cmp(keyOf[S.k](a), keyOf[S.k](b)) || cmp(a.company.toLowerCase(), b.company.toLowerCase()));
-  ST.coView = list; syncSort("co");
-  const t = $("#coTbl"); t.textContent = "";
-  t.appendChild(head(t, "co", [["#"], ["Company", "company"], ["Source", "source"], ["Guest 1", "g1"], ["Seat 1", "seat"], ["Guest 2", "g2"], ["Seat 2"], ["Phone"], ["Registered (WIB)", "time"], ["Tickets"], ["Delete"], ["PDF / Cancel"]]));
-  { const th = [...t.querySelectorAll("th")].find(h => h.textContent === "Tickets"); if (th) secret(th, () => ticketsPdf(list.flatMap(c => c.g), "All-companies")); }
+  ST[key + "View"] = list; syncSort(key);
+  const t = $("#" + key + "Tbl"); t.textContent = "";
+  t.appendChild(head(t, key, [["#"], ["Company", "company"], ["Source", "source"], ["Guest 1", "g1"], ["Seat 1", "seat"], ["Guest 2", "g2"], ["Seat 2"], ["Phone"], ["Registered (WIB)", "time"], ["Tickets"], ["Delete"], ["PDF / Cancel"]]));
+  { const th = [...t.querySelectorAll("th")].find(h => h.textContent === "Tickets"); if (th) secret(th, () => ticketsPdf(list.flatMap(c => c.g), key === "bn" ? "All-BankNotes-DigitalEconomy" : "All-companies")); }
   const tb = el("tbody");
   list.forEach((c, i) => {
     const tr = el("tr", c.source === "other" ? "other" : "");
@@ -663,8 +680,8 @@ function renderCo(){
       pdc.appendChild(delBtn("🗑 Both", "Cancel both guests of " + c.company + " (seats are released)", () => adminDeleteMany(c.g.map(x => x.id), false))); }
     tr.appendChild(pdc); tb.appendChild(tr);
   });
-  t.appendChild(tb); $("#coCnt").textContent = list.length + (list.length !== ST.co.length ? " / " + ST.co.length : "");
-  if (!list.length) { const p = el("tr"); const td = el("td", "empty", ST.co.length ? "No match." : "No companies yet."); td.colSpan = 12; p.appendChild(td); tb.appendChild(p); }
+  t.appendChild(tb); $("#" + key + "Cnt").textContent = list.length + (list.length !== ST[key].length ? " / " + ST[key].length : "");
+  if (!list.length) { const p = el("tr"); const td = el("td", "empty", ST[key].length ? "No match." : (key === "bn" ? "No clients yet." : "No companies yet.")); td.colSpan = 12; p.appendChild(td); tb.appendChild(p); }
   syncBars();
 }
 
@@ -701,6 +718,7 @@ function renderCan(){
   if (list.length) bar.appendChild(delBtn("🗑 Delete all (" + list.length + ")", "Remove ALL cancelled registrations from the database for good", () => adminDeleteMany(list.map(c => c.id), true)));
 }
 $("#coPdf").addEventListener("click", () => ticketsPdf((ST.coView || []).flatMap(c => c.g), "All-companies"));
+$("#bnPdf").addEventListener("click", () => ticketsPdf((ST.bnView || []).flatMap(c => c.g), "All-BankNotes-DigitalEconomy"));
 $("#inPdf").addEventListener("click", () => ticketsPdf((ST.inView || []).map(c => c.g), "All-individuals"));
 function topScroll(tableId){
   const tw = $("#" + tableId).parentElement; let bar = tw.previousElementSibling;
@@ -711,9 +729,9 @@ function topScroll(tableId){
   }
   bar.firstChild.style.width = tw.scrollWidth + "px"; bar.hidden = tw.scrollWidth <= tw.clientWidth + 1;
 }
-function syncBars(){ requestAnimationFrame(() => { topScroll("coTbl"); topScroll("inTbl"); }); }
+function syncBars(){ requestAnimationFrame(() => { topScroll("coTbl"); topScroll("bnTbl"); topScroll("inTbl"); }); }
 window.addEventListener("resize", syncBars);
-$("#coQ").addEventListener("input", renderCo); $("#inQ").addEventListener("input", renderInd);
+$("#coQ").addEventListener("input", () => renderCo("co")); $("#bnQ").addEventListener("input", () => renderCo("bn")); $("#inQ").addEventListener("input", renderInd);
 
 /* ---------- Excel (SheetJS, self-hosted) ---------- */
 function loadScript(src){ return new Promise((res, rej) => { if (window.XLSX) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(s); }); }
@@ -732,6 +750,10 @@ const XD = (iso) => iso ? { t:"n", v:wibSerial(iso), z:"dd/mm/yyyy hh:mm" } : ""
 $("#coXls").addEventListener("click", () => {
   const rows = (ST.coView || []).map((c, i) => [i + 1, c.company, c.source === "other" ? "Other (manual)" : "In list", c.g1, c.s1 || "Free seating", c.g2, c.g[1] ? (c.s2 || "Free seating") : "", c.phone, XD(c.at)]);
   exportTable($("#coXls"), "Companies", [["No", "Company", "Source", "Guest 1", "Seat 1", "Guest 2", "Seat 2", "Phone", "Registered (WIB)"]].concat(rows), [5, 34, 16, 26, 13, 26, 13, 22, 18], "Companies");
+});
+$("#bnXls").addEventListener("click", () => {
+  const rows = (ST.bnView || []).map((c, i) => [i + 1, c.company, c.source === "other" ? "Other (manual)" : "In list", c.g1, c.s1 || "Free seating", c.g2, c.g[1] ? (c.s2 || "Free seating") : "", c.phone, XD(c.at)]);
+  exportTable($("#bnXls"), "BankNotes-DigitalEconomy", [["No", "Company", "Source", "Guest 1", "Seat 1", "Guest 2", "Seat 2", "Phone", "Registered (WIB)"]].concat(rows), [5, 34, 16, 26, 13, 26, 13, 22, 18], "BankNotes & DigitalEconomy");
 });
 $("#inXls").addEventListener("click", () => {
   const rows = (ST.inView || []).map((c, i) => [i + 1, c.name, c.phone || "", c.seat || "Free seating", XD(c.at)]);
