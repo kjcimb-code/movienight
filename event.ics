@@ -10,17 +10,17 @@ DTSTART:20261217T103000Z
 DTEND:20261217T153000Z
 SUMMARY:Year End Dinner & Movie Night - CIMB Niaga Treasury & FI
 LOCATION:CGV Pacific Place\, 6th Floor\, Pacific Place Mall\, Jl. Jend. Sudirman Kav. 52-53\, SCBD\, Jakarta
-DESCRIPTION:Treasury CIMB Niaga Movie Night - Customer Gathering.\n\n17.30 WIB - Registration\n18.00 WIB - Dinner\n19.30 WIB - Movie Time: Avengers: Doomsday\n\n1 invitation for 2 persons.
+DESCRIPTION:Treasury CIMB Niaga Movie Night - Customer Gathering.\n\n17.30 WIB - Buffet Dinner\n19.00 WIB - Movie: Avengers: Doomsday\n\n1 invitation for 2 persons.
 STATUS:CONFIRMED
 TRANSP:OPAQUE
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Tomorrow - Year End Dinner & Movie Night (registration 17.30 WIB)
+DESCRIPTION:Tomorrow - Year End Dinner & Movie Night (buffet dinner 17.30 WIB)
 TRIGGER:-P1D
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Registration opens in 2 hours
+DESCRIPTION:Buffet dinner starts in 2 hours
 TRIGGER:-PT2H
 END:VALARM
 END:VEVENT

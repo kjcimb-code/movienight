@@ -68,7 +68,7 @@ button{font:inherit; cursor:pointer}
 .wrap{max-width:1220px; margin:0 auto; padding:16px 12px 70px; display:grid; gap:16px}
 .wrap > *{min-width:0}
 .hero{padding:6px; margin:0}
-.hero .kv{width:100%; max-width:600px; margin:0 auto; aspect-ratio:2/1; border-radius:22px; background:#06261a url(assets/kv-en.jpg) 100% 36%/189% auto no-repeat}
+.hero .kv{width:100%; max-width:600px; margin:0 auto; aspect-ratio:2/1; border-radius:22px; background:#06261a url(assets/kv-en.jpg?v=3) 100% 36%/189% auto no-repeat}
 .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px}
 .stat{padding:14px 16px; border-radius:22px}
 .stat b{display:block; font-size:28px; line-height:1.1; font-weight:800; color:var(--gold)}
@@ -561,7 +561,7 @@ async function drawMapPng(){
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
   const booked = Object.keys(ST.seatMap).length, F = 'Montserrat, "Helvetica Neue", Arial, sans-serif';
   x.fillStyle = "#0b4a2c"; x.font = "800 42px " + F; x.textAlign = "left"; x.fillText("CGV Pacific Place, Studio 4 · Avengers: Doomsday", 70, 70);
-  x.fillStyle = "#555"; x.font = "600 24px " + F; x.fillText("Year End Dinner & Movie Night · Thu, 17 Dec 2026 · 19.30 WIB", 70, 108);
+  x.fillStyle = "#555"; x.font = "600 24px " + F; x.fillText("Year End Dinner & Movie Night · Thu, 17 Dec 2026 · Dinner 17.30 · Movie 19.00 WIB", 70, 108);
   const PX = 108, SW = 98, SH = 64, GW = PX * MAXCOL - (PX - SW), gx = Math.round((W - GW) / 2), gy = 196, RP = 74;
   x.fillStyle = "#e3e6e4"; rrPath(x, gx, 130, GW, 34, 17); x.fill();
   x.fillStyle = "#6b736e"; x.font = "800 18px " + F; x.textAlign = "center"; x.fillText("S  C  R  E  E  N", W / 2, 154);
@@ -777,7 +777,7 @@ const VENUE = "CGV Pacific Place Mall";
 const FONT = 'Montserrat, "Helvetica Neue", Arial, sans-serif';
 async function ticketAssets(){
   const tmo = (p) => Promise.race([p, new Promise(r => setTimeout(r, 1800))]);
-  const [hero, logo] = await Promise.all([loadImg("assets/kv-en.jpg"), loadImg("assets/logo-white.png")]);
+  const [hero, logo] = await Promise.all([loadImg("assets/kv-en.jpg?v=3"), loadImg("assets/logo-white.png")]);
   try { await tmo(Promise.all([document.fonts.load("800 40px Montserrat"), document.fonts.load("600 20px Montserrat")])); } catch(e){}
   return { hero, logo };
 }
@@ -789,10 +789,10 @@ function heroCrop(x, hero, dx, dy, dw, dh, r){
 }
 function toBlob(c){ return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/png")); }
 async function drawPortrait(g, A){
-  const W = 600, H = 920, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
+  const W = 600, H = 1030, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
   const x = c.getContext("2d"); x.scale(SC, SC);
   x.fillStyle = "#031009"; x.fillRect(0, 0, W, H);
-  const X0 = 24, Y0 = 24, TW = 552, TH = 872;
+  const X0 = 24, Y0 = 24, TW = 552, TH = 982;
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.clip();
   let bg = x.createLinearGradient(0, Y0, 0, Y0 + TH); bg.addColorStop(0, "#0e5a37"); bg.addColorStop(.4, "#08301f"); bg.addColorStop(1, "#04170f"); x.fillStyle = bg; x.fillRect(X0, Y0, TW, TH);
   const HH = 350; heroCrop(x, A.hero, X0, Y0, TW, HH, { top:.02, h:.9, anchor:.15 });
@@ -808,16 +808,17 @@ async function drawPortrait(g, A){
   x.fillStyle = "#fff"; x.font = "800 36px " + FONT; wrapText(x, g.name.toUpperCase(), MW, 2).forEach(l => { x.fillText(l, LX, y); y += 42; });
   y += 6; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, "COMPANY", LX, y, 3); y += 34;
   x.fillStyle = "#ffd25e"; x.font = "700 26px " + FONT; wrapText(x, g.company || "Individual client", MW, 2).forEach(l => { x.fillText(l, LX, y); y += 33; });
-  const dy = Math.max(y + 20, 666);
-  const cols = [LX, LX + 222, LX + 388];
-  [["DATE", "Thu, 17 Dec 2026"], ["TIME", "19.30 WIB"], ["STUDIO", String(CONFIG.STUDIO)]].forEach((p, i) => {
-    x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, p[0], cols[i], dy, 3);
-    x.fillStyle = "#fff"; x.font = "800 " + (i === 0 ? 21 : 24) + "px " + FONT; x.fillText(p[1], cols[i], dy + 34);
+  const rows3 = [["DATE", "Thu, 17 Dec 2026"], ["BUFFET DINNER", "5.30 PM"], ["MOVIE START", "7.00 PM"]];
+  let ry = y + 22;
+  rows3.forEach(p => {
+    x.textAlign = "left"; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, p[0], LX, ry, 3);
+    x.fillStyle = "#fff"; x.font = "800 23px " + FONT; x.fillText(p[1], LX + 200, ry + 1); ry += 40;
   });
-  x.textAlign = "center"; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT;
-  const sy = dy + 92; spaced(x, "SEAT", W / 2 - 24, sy, 4);
-  const sg = x.createLinearGradient(0, sy + 4, 0, sy + 100); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(1, "#f0a81c"); x.fillStyle = sg;
-  if (g.seat) { x.font = "800 104px " + FONT; x.fillText(g.seat, W / 2, sy + 100); } else { x.font = "800 36px " + FONT; x.fillText("FREE SEATING", W / 2, sy + 62); }
+  const bot = Y0 + TH, sbase = bot - 52, slab = sbase - 90;
+  x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, "SEAT", LX, slab, 4); spaced(x, "STUDIO", LX + 300, slab, 4);
+  const sg = x.createLinearGradient(0, sbase - 84, 0, sbase); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(1, "#f0a81c"); x.fillStyle = sg;
+  if (g.seat) { x.font = "800 92px " + FONT; x.fillText(g.seat, LX, sbase); } else { x.font = "800 34px " + FONT; x.fillText("FREE SEATING", LX, sbase - 6); }
+  x.fillStyle = "#fff"; x.font = "800 92px " + FONT; x.fillText(String(CONFIG.STUDIO), LX + 300, sbase);
   x.restore();
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 2; x.stroke(); x.restore();
   return toBlob(c);

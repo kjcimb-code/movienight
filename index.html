@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="RSVP – Year End Dinner &amp; Movie Night">
 <meta property="og:description" content="Avengers: Doomsday · Thursday, 17 December 2026 · CGV Pacific Place. Please confirm your attendance.">
-<meta property="og:image" content="https://treasurycimbmovienight.spc.id/assets/og-image.jpg">
+<meta property="og:image" content="https://treasurycimbmovienight.spc.id/assets/og-image.jpg?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
@@ -372,7 +372,7 @@ footer .brand b{color:#fff}
       <button type="button" id="bgm" class="rb glass" aria-label="Music on/off" aria-pressed="true" title="Music"></button>
       <button type="button" id="langBtn" class="rb" aria-label="Language EN / ID" title="EN / ID">EN</button>
     </div>
-    <img id="kv" src="assets/kv-en.jpg" width="1672" height="941" alt="Year End Dinner &amp; Movie Night – Avengers: Doomsday">
+    <img id="kv" src="assets/kv-en.jpg?v=3" width="1672" height="941" alt="Year End Dinner &amp; Movie Night – Avengers: Doomsday">
   </figure>
 
   <a class="trailer glass" href="https://youtu.be/0iMvTIxFRPk?si=xGI-GbytzfkL_CTE" target="_blank" rel="noopener">
@@ -543,14 +543,14 @@ const CONFIG = {
   MIN_CHARS: 3,                                           // minimal huruf sebelum saran perusahaan muncul
   STUDIO: "4",                                            // nomor studio di tiket (Cinema 4)
   CGV_LOGO: "assets/cgv-logo.png",                        // opsional: kalau file ini ada, logo muncul di tiket portrait
-  KV: { en: "assets/kv-en.jpg", id: "assets/kv-id.jpg" },
+  KV: { en: "assets/kv-en.jpg?v=3", id: "assets/kv-id.jpg?v=3" },
   WHATSAPP: "https://wa.me/628129213691",
   EVENT: {
     title: "Year End Dinner & Movie Night - CIMB Niaga Treasury & FI",
-    start: "20261217T103000Z",   // 17 Dec 2026 17:30 WIB (UTC+7) = Registration
+    start: "20261217T103000Z",   // 17 Dec 2026 17:30 WIB (UTC+7) = Buffet Dinner
     end:   "20261217T153000Z",   // 17 Dec 2026 22:30 WIB (perkiraan selesai)
     location: "CGV Pacific Place, 6th Floor, Pacific Place Mall, Jl. Jend. Sudirman Kav. 52-53, SCBD, Jakarta",
-    description: "Treasury CIMB Niaga Movie Night - Customer Gathering.\n\n17.30 WIB - Registration\n18.00 WIB - Dinner\n19.30 WIB - Movie Time: Avengers: Doomsday\n\n1 invitation for 2 persons."
+    description: "Treasury CIMB Niaga Movie Night - Customer Gathering.\n\n17.30 WIB - Buffet Dinner\n19.00 WIB - Movie: Avengers: Doomsday\n\n1 invitation for 2 persons."
   }
 };
 /* Layout Cinema 4 (samakan dengan SQL assign_seats): A=1-14, B-H & J=3-15, K=3-15 tanpa 9. Tidak ada baris I. */
@@ -999,9 +999,9 @@ async function drawLandscape(g, A){
   y += 6; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 16px " + FONT; spaced(x, "COMPANY", LX, y, 3.5); y += 40;
   x.fillStyle = "#ffd25e"; x.font = "700 31px " + FONT; wrapText(x, g.company || t("indivLabel"), MW, 2).forEach(l => { x.fillText(l, LX, y); y += 38; });
   const cols = [LX, LX + 280], r1 = 530, r2 = 624;
-  [["DATE", "Thu, 17 Dec 2026", 0, r1], ["TIME", "19.30 WIB", 1, r1], ["STUDIO", String(CONFIG.STUDIO), 0, r2]].forEach(p => {
+  [["DATE", "Thu, 17 Dec 2026", 0, r1], ["DINNER · MOVIE START", "5.30 PM · 7.00 PM", 1, r1], ["STUDIO", String(CONFIG.STUDIO), 0, r2]].forEach(p => {
     x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 16px " + FONT; spaced(x, p[0], cols[p[2]], p[3], 3.5);
-    x.fillStyle = "#fff"; x.font = "800 " + (p[0] === "DATE" ? 28 : 32) + "px " + FONT; x.fillText(p[1], cols[p[2]], p[3] + 40);
+    x.fillStyle = "#fff"; x.font = "800 " + (p[0] === "DATE" ? 28 : p[0] === "STUDIO" ? 32 : 24) + "px " + FONT; x.fillText(p[1], cols[p[2]], p[3] + 40);
   });
   x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 16px " + FONT; spaced(x, "SEAT", cols[1], r2, 3.5);
   const sg = x.createLinearGradient(0, r2 + 4, 0, r2 + 76); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(1, "#f0a81c"); x.fillStyle = sg;
@@ -1011,10 +1011,10 @@ async function drawLandscape(g, A){
   return toBlob(c);
 }
 async function drawPortrait(g, A){
-  const W = 600, H = 920, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
+  const W = 600, H = 1030, SC = 2, c = document.createElement("canvas"); c.width = W * SC; c.height = H * SC;
   const x = c.getContext("2d"); x.scale(SC, SC);
   x.fillStyle = "#031009"; x.fillRect(0, 0, W, H);
-  const X0 = 24, Y0 = 24, TW = 552, TH = 872;
+  const X0 = 24, Y0 = 24, TW = 552, TH = 982;
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.clip();
   let bg = x.createLinearGradient(0, Y0, 0, Y0 + TH); bg.addColorStop(0, "#0e5a37"); bg.addColorStop(.4, "#08301f"); bg.addColorStop(1, "#04170f"); x.fillStyle = bg; x.fillRect(X0, Y0, TW, TH);
   const HH = 350; heroCrop(x, A.hero, X0, Y0, TW, HH, { top:.02, h:.9, anchor:.15 });
@@ -1031,16 +1031,17 @@ async function drawPortrait(g, A){
   x.fillStyle = "#fff"; x.font = "800 36px " + FONT; wrapText(x, g.name.toUpperCase(), MW, 2).forEach(l => { x.fillText(l, LX, y); y += 42; });
   y += 6; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, "COMPANY", LX, y, 3); y += 34;
   x.fillStyle = "#ffd25e"; x.font = "700 26px " + FONT; wrapText(x, g.company || t("indivLabel"), MW, 2).forEach(l => { x.fillText(l, LX, y); y += 33; });
-  const dy = Math.max(y + 20, 666);
-  const cols = [LX, LX + 222, LX + 388];
-  [["DATE", "Thu, 17 Dec 2026"], ["TIME", "19.30 WIB"], ["STUDIO", String(CONFIG.STUDIO)]].forEach((p, i) => {
-    x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, p[0], cols[i], dy, 3);
-    x.fillStyle = "#fff"; x.font = "800 " + (i === 0 ? 21 : 24) + "px " + FONT; x.fillText(p[1], cols[i], dy + 34);
+  const rows3 = [["DATE", "Thu, 17 Dec 2026"], ["BUFFET DINNER", "5.30 PM"], ["MOVIE START", "7.00 PM"]];
+  let ry = y + 22;
+  rows3.forEach(p => {
+    x.textAlign = "left"; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, p[0], LX, ry, 3);
+    x.fillStyle = "#fff"; x.font = "800 23px " + FONT; x.fillText(p[1], LX + 200, ry + 1); ry += 40;
   });
-  x.textAlign = "center"; x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT;
-  const sy = dy + 92; spaced(x, "SEAT", W / 2 - 24, sy, 4);
-  const sg = x.createLinearGradient(0, sy + 4, 0, sy + 100); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(1, "#f0a81c"); x.fillStyle = sg;
-  if (g.seat) { x.font = "800 104px " + FONT; x.fillText(g.seat, W / 2, sy + 100); } else { x.font = "800 36px " + FONT; x.fillText(t("freeSeat").toUpperCase(), W / 2, sy + 62); }
+  const bot = Y0 + TH, sbase = bot - 52, slab = sbase - 90;
+  x.fillStyle = "rgba(235,245,238,.75)"; x.font = "700 12px " + FONT; spaced(x, "SEAT", LX, slab, 4); spaced(x, "STUDIO", LX + 300, slab, 4);
+  const sg = x.createLinearGradient(0, sbase - 84, 0, sbase); sg.addColorStop(0, "#fff3c4"); sg.addColorStop(1, "#f0a81c"); x.fillStyle = sg;
+  if (g.seat) { x.font = "800 92px " + FONT; x.fillText(g.seat, LX, sbase); } else { x.font = "800 34px " + FONT; x.fillText(t("freeSeat").toUpperCase(), LX, sbase - 6); }
+  x.fillStyle = "#fff"; x.font = "800 92px " + FONT; x.fillText(String(CONFIG.STUDIO), LX + 300, sbase);
   x.restore();
   x.save(); rrPath(x, X0, Y0, TW, TH, 34); x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 2; x.stroke(); x.restore();
   return toBlob(c);
