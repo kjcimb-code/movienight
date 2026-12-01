@@ -69,9 +69,12 @@ button{font:inherit; cursor:pointer}
 .wrap > *{min-width:0}
 .hero{padding:6px; margin:0}
 .hero .kv{width:100%; max-width:600px; margin:0 auto; aspect-ratio:2/1; border-radius:22px; background:#06261a url(assets/kv-en.jpg?v=3) 100% 36%/189% auto no-repeat}
-.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px}
 .stat{padding:14px 16px; border-radius:22px}
 .stat b{display:block; font-size:28px; line-height:1.1; font-weight:800; color:var(--gold)}
+.stat.pair{display:flex; gap:22px}
+.stat.pair .pc{flex:1}
+.stat span.sub{margin-top:2px; color:#fff; opacity:.85; font-size:12px; letter-spacing:0}
 .stat span{display:block; margin-top:4px; color:var(--muted); font-size:11.5px; font-weight:700; letter-spacing:.04em}
 .bar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:12px 14px; border-radius:24px}
 .bar .inp{flex:1; min-width:200px; height:46px}
@@ -111,10 +114,12 @@ button{font:inherit; cursor:pointer}
   background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.09)); border:1px solid rgba(255,255,255,.38); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 3px 8px rgba(0,0,0,.3); transition:transform .12s, background .15s}
 .seat:hover{background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,.15)); transform:translateY(-1px)}
 .seat.taken{background:linear-gradient(180deg,#ff8a96,#e0364a); border-color:rgba(255,205,210,.85); color:#fff; font-weight:800; box-shadow:0 0 14px rgba(255,77,94,.65), inset 0 1px 0 rgba(255,255,255,.65)}
+.seat.blocked{background:linear-gradient(180deg,#a3a9ae,#6a7077); border-color:rgba(214,219,223,.75); color:#f1f3f5; font-weight:800; box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .seat.sel{outline:3px solid var(--gold); outline-offset:1px}
 .legend{display:flex; gap:18px; font-size:12px; color:var(--muted); margin:12px 0 0; flex-wrap:wrap; justify-content:center}
 .legend i{display:inline-block; width:15px; height:14px; border-radius:5px 5px 3px 3px; vertical-align:-3px; margin-right:7px; background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.09)); border:1px solid rgba(255,255,255,.38)}
 .legend i.t{background:linear-gradient(180deg,#ff8a96,#e0364a); border-color:rgba(255,205,210,.85)}
+.legend i.b{background:linear-gradient(180deg,#a3a9ae,#6a7077); border-color:rgba(214,219,223,.75)}
 .chk{display:inline-flex; align-items:center; gap:8px; height:38px; padding:0 14px; border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer; user-select:none; border:1px solid var(--rim);
   background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.07)); box-shadow:inset 1px 1px 2px rgba(255,255,255,.4)}
 .chk input{width:16px; height:16px; accent-color:#ffd25e; margin:0}
@@ -192,7 +197,7 @@ details summary{cursor:pointer; font-weight:800; font-size:15px; display:flex; a
       </h3>
       <div class="seatinfo" id="seatInfo"></div>
       <div class="mapbox"><div class="hall" id="hall"></div></div>
-      <div class="legend"><span><i></i>Available</span><span><i class="t"></i>Taken</span><span id="freeNote"></span></div>
+      <div class="legend"><span><i></i>Available</span><span><i class="t"></i>Taken</span><span id="blkLeg" hidden><i class="b"></i>Internal</span><span id="freeNote"></span></div>
     </div>
 
     <div class="card glass">
@@ -313,7 +318,7 @@ function group(rows){
 async function load(silent){
   const out = await rpc("admin_dump", { p_pin:ST.pass });
   if (!out || !out.ok) { const e = new Error("bad_login"); e.code = "bad_login"; throw e; }
-  ST.rows = out.guests || []; group(ST.rows); ST.updated = new Date();
+  ST.rows = out.guests || []; ST.blk = {}; (out.blocked || []).forEach(k => { ST.blk[k] = true; }); group(ST.rows); ST.updated = new Date();
   renderAll();
 }
 $("#loginForm").addEventListener("submit", async (ev) => {
@@ -350,21 +355,26 @@ function cmp(a, b){ return a < b ? -1 : a > b ? 1 : 0; }
 
 function renderAll(){ renderStats(); renderMap(); renderCo("co"); renderCo("bn"); renderInd(); renderCan(); renderBandCard(); syncBars(); $("#upd").textContent = "Updated " + ST.updated.toLocaleTimeString("en-GB"); }
 
+const seatOk = (k) => { const m = /^([A-Z])(\d+)$/.exec(k); return !!m && seatValid(m[1], +m[2]); };
+const blkN = () => Object.keys(ST.blk || {}).filter(seatOk).length;
 function renderStats(){
-  const booked = Object.keys(ST.seatMap).length, free = ST.confirmed.filter(r => !r.seat).length;
+  const booked = Object.keys(ST.seatMap).length, free = ST.confirmed.filter(r => !r.seat).length, nb = blkN();
+  const coAll = ST.co.concat(ST.bn), coGuests = coAll.reduce((n, c) => n + c.g.length, 0);
   const st = [
-    ["Companies", ST.co.length + ST.bn.length], ["Company guests", ST.co.concat(ST.bn).reduce((n, c) => n + c.g.length, 0)], ["Individual guests", ST.ind.length],
-    ["Total guests", ST.confirmed.length], ["Seats booked", booked + " / " + TOTAL_SEATS], ["Free seating (no booking)", free]
+    {pair: [[String(coAll.length), "Companies"], [String(coGuests), "Participants"]]},
+    [String(ST.ind.length), "", "Individual customers"],
+    [String(ST.confirmed.length), "", "Total guests"],
+    [booked + " / " + (TOTAL_SEATS - nb), free + " free seating" + (nb ? " · " + nb + " internal" : ""), "Seats booked"]
   ];
   const box = $("#stats"); box.textContent = "";
-  st.forEach(([l, v]) => { const d = el("div", "stat glass"); d.append(el("b", "", String(v)), el("span", "", l)); box.appendChild(d); });
+  st.forEach(it => { if (it.pair) { const d = el("div", "stat glass pair"); it.pair.forEach(([v, l]) => { const c = el("div", "pc"); c.append(el("b", "", v), el("span", "", l)); d.appendChild(c); }); box.appendChild(d); return; } const [v, sub, l] = it; const d = el("div", "stat glass"); d.append(el("b", "", v), el("span", "", l)); if (sub) d.appendChild(el("span", "sub", sub)); box.appendChild(d); });
 }
 
 function tip(e, label, g){
   const t = $("#tip");
   if (label) { t.textContent = ""; t.appendChild(el("b", "", "Seat " + label));
     if (g) { t.appendChild(document.createTextNode(g.company || "Individual client")); t.appendChild(document.createElement("br")); t.appendChild(document.createTextNode(g.name)); }
-    else t.appendChild(document.createTextNode("Available")); t.hidden = false; }
+    else t.appendChild(document.createTextNode(ST.blk && ST.blk[label] ? "Internal CIMB Niaga" : "Available")); t.hidden = false; }
   const w = t.offsetWidth, h = t.offsetHeight; let x = e.clientX + 14, y = e.clientY + 16;
   if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
   x = Math.max(8, Math.min(x, innerWidth - w - 8)); y = Math.max(8, Math.min(y, innerHeight - h - 8));
@@ -375,7 +385,7 @@ function showSeat(label){
   const box = $("#seatInfo"); box.textContent = "";
   if (!label) { box.className = "seatinfo idle"; box.textContent = "Tap a seat to see who booked it."; return; }
   const g = ST.seatMap[label]; box.className = "seatinfo";
-  const txt = el("span", "", g ? label + " · " + g.name + " · " + (g.company || "Individual") + (g.phone ? " · " + g.phone : "") : label + " · available");
+  const txt = el("span", "", !g && ST.blk && ST.blk[label] ? label + " · INTERNAL CIMB Niaga" : g ? label + " · " + g.name + " · " + (g.company || "Individual") + (g.phone ? " · " + g.phone : "") : label + " · available");
   const x = el("button", "x", "✕"); x.type = "button"; x.setAttribute("aria-label", "Clear selection");
   x.addEventListener("click", () => selectSeat(null)); box.append(txt, x);
 }
@@ -400,9 +410,9 @@ function renderMap(){
     const row = el("div", "sr"); row.appendChild(el("span", "rl", r));
     for (let n = MAXCOL; n >= 1; n--) {
       if (!seatValid(r, n)) { row.appendChild(el("span", "sp")); continue; }
-      const label = r + n, g = ST.seatMap[label];
-      const b = el("button", "seat" + (g ? " taken" : "") + (ST.sel === label ? " sel" : ""), ST.full ? "" : String(n)); b.type = "button";
-      if (ST.full) { b.appendChild(el("span", "sl", label)); if (g) b.appendChild(el("span", "sn", g.company ? shortCo(g.company) : "CONS")); } b.setAttribute("aria-label", g ? label + " – " + g.name + (g.company ? " (" + g.company + ")" : "") : label + " – available");
+      const label = r + n, g = ST.seatMap[label], blk = !g && !!(ST.blk && ST.blk[label]);
+      const b = el("button", "seat" + (g ? " taken" : blk ? " blocked" : "") + (ST.sel === label ? " sel" : ""), ST.full ? "" : String(n)); b.type = "button";
+      if (ST.full) { b.appendChild(el("span", "sl", label)); if (g) b.appendChild(el("span", "sn", g.company ? shortCo(g.company) : "CONS")); else if (blk) b.appendChild(el("span", "sn", "INTERNAL")); } b.setAttribute("aria-label", g ? label + " – " + g.name + (g.company ? " (" + g.company + ")" : "") : blk ? label + " – internal CIMB Niaga" : label + " – available");
       const mouse = (e) => e.pointerType === "mouse";
       b.addEventListener("pointerenter", (e) => { if (mouse(e)) tip(e, label, g); });
       b.addEventListener("pointermove", (e) => { if (mouse(e) && !$("#tip").hidden) tip(e); });
@@ -415,7 +425,7 @@ function renderMap(){
   if (ST.sel && !SB[ST.sel]) ST.sel = null;
   showSeat(ST.sel);
   const booked = Object.keys(ST.seatMap).length;
-  $("#seatCnt").textContent = booked + " taken · " + (TOTAL_SEATS - booked) + " available";
+  const nb = blkN(); $("#seatCnt").textContent = booked + " taken · " + (TOTAL_SEATS - nb - booked) + " available" + (nb ? " · " + nb + " internal" : ""); $("#blkLeg").hidden = !nb;
   const free = ST.confirmed.filter(r => !r.seat).length; $("#freeNote").textContent = free ? free + " guest(s) chose free seating" : "";
 }
 window.addEventListener("scroll", () => { $("#tip").hidden = true; }, { passive:true });
@@ -575,12 +585,13 @@ async function drawMapPng(){
     x.fillText(r, gx - 38, y + SH / 2 + 1); x.fillText(r, gx + GW + 38, y + SH / 2 + 1);
     for (let n = MAXCOL; n >= 1; n--) {
       if (!seatValid(r, n)) continue;
-      const sx = gx + (MAXCOL - n) * PX, taken = !!ST.seatMap[r + n];
+      const sx = gx + (MAXCOL - n) * PX, taken = !!ST.seatMap[r + n], isBlk = !taken && !!(ST.blk && ST.blk[r + n]);
       rrPath(x, sx, y, SW, SH, 14);
-      x.fillStyle = taken ? "#d62b3f" : "#e6f4ec"; x.fill();
-      x.lineWidth = 3; x.strokeStyle = taken ? "#a31a2b" : "#2f9a63"; x.stroke();
+      x.fillStyle = taken ? "#d62b3f" : isBlk ? "#9aa1a6" : "#e6f4ec"; x.fill();
+      x.lineWidth = 3; x.strokeStyle = taken ? "#a31a2b" : isBlk ? "#6b7278" : "#2f9a63"; x.stroke();
       const gg = ST.seatMap[r + n];
-      x.fillStyle = taken ? "#fff" : "#14663f"; x.font = "800 28px " + F; x.fillText(r + n, sx + SW / 2, y + (taken ? SH / 2 - 8 : SH / 2 + 2));
+      x.fillStyle = taken || isBlk ? "#fff" : "#14663f"; x.font = "800 28px " + F; x.fillText(r + n, sx + SW / 2, y + (taken || isBlk ? SH / 2 - 8 : SH / 2 + 2));
+      if (isBlk) { x.font = "700 14px " + F; x.fillText("INTERNAL", sx + SW / 2, y + SH / 2 + 17); }
       if (taken) { const nm = gg.company ? shortCo(gg.company) : "CONS"; x.font = "700 15px " + F; for (let fs = 15; fs > 9 && x.measureText(nm).width > SW - 8; fs--) x.font = "700 " + fs + "px " + F; x.fillText(nm, sx + SW / 2, y + SH / 2 + 17); }
     }
   });
@@ -590,7 +601,8 @@ async function drawMapPng(){
   x.fillStyle = "#333"; x.font = "700 22px " + F; x.fillText("Available", 126, ly - 3);
   rrPath(x, 290, ly - 26, 44, 30, 8); x.fillStyle = "#d62b3f"; x.fill(); x.strokeStyle = "#a31a2b"; x.stroke();
   x.fillStyle = "#333"; x.fillText("Taken", 346, ly - 3);
-  x.fillStyle = "#777"; x.font = "600 20px " + F; x.fillText("Updated " + fmtWib(new Date().toISOString()) + " WIB", 500, ly - 3);
+  let ux = 500; if (blkN()) { rrPath(x, 480, ly - 26, 44, 30, 8); x.fillStyle = "#9aa1a6"; x.fill(); x.strokeStyle = "#6b7278"; x.stroke(); x.fillStyle = "#333"; x.font = "700 22px " + F; x.fillText("Internal", 536, ly - 3); ux = 700; }
+  x.fillStyle = "#777"; x.font = "600 20px " + F; x.fillText("Updated " + fmtWib(new Date().toISOString()) + " WIB", ux, ly - 3);
   x.textAlign = "right"; x.fillStyle = "#0b4a2c"; x.font = "800 22px " + F; x.fillText("CIMB Niaga · Treasury Sales & Distribution", W - 70, ly - 3);
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("toBlob")), "image/png"));
 }
